@@ -1,0 +1,185 @@
+// Fluid layout without breakpoints: the structure stays the same, and the tiles stretch to
+// fill whatever logical size the fullscreen window gets.
+
+struct Tile {
+    label: string,
+    value: string,
+    unit: string,
+    accent: color,
+}
+
+component TileView inherits Rectangle {
+    in property <Tile> tile;
+
+    background: #2b3036;
+    border-radius: 8px;
+    // The same preferred size for every tile, so the grid shares the space out evenly.
+    preferred-width: 10rem;
+    preferred-height: 6rem;
+
+    VerticalLayout {
+        padding: 1rem;
+        spacing: 0.25rem;
+        alignment: start;
+
+        Rectangle {
+            height: 4px;
+            border-radius: 2px;
+            background: root.tile.accent;
+        }
+
+        Text {
+            text: root.tile.label;
+            color: #a0a8b0;
+            font-size: 0.875rem;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 0.25rem;
+            value-text := Text {
+                text: root.tile.value;
+                color: white;
+                font-size: 2rem;
+                font-weight: 600;
+                vertical-alignment: bottom;
+            }
+
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: max(0px, abs(value-text.font-metrics.descent) - abs(unit-text.font-metrics.descent));
+
+                unit-text := Text {
+                    text: root.tile.unit;
+                    color: #a0a8b0;
+                    font-size: 1rem;
+                }
+            }
+        }
+    }
+}
+
+component Ruler inherits VerticalLayout {
+    spacing: 4px;
+
+    Text {
+        text: "320 px = 100.16 mm";
+        color: #a0a8b0;
+        font-size: 0.75rem;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        Rectangle {
+            width: 320px;
+            height: 12px;
+            background: orange;
+
+            for i in 11: Rectangle {
+                x: min(i * 32px, parent.width - self.width);
+                y: 0;
+                width: 1px;
+                height: parent.height / 2;
+                background: #202428;
+            }
+        }
+    }
+}
+
+component ExitButton inherits Rectangle {
+    callback clicked();
+
+    min-width: 6rem;
+    height: 3rem;
+    border-radius: 8px;
+    background: touch.pressed ? #8f2d2d : touch.has-hover ? #5a2a2a : #3a2b2e;
+    border-width: 1px;
+    border-color: #8f4a4a;
+
+    Text {
+        text: "Exit";
+        color: white;
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Responsive inherits Window {
+    title: "auto-scale-factor demo";
+    background: #202428;
+    default-font-size: 16px;
+
+    // Only a hint for windowed runs; fullscreen ignores it.
+    preferred-width: 1024px;
+    preferred-height: 600px;
+
+    callback quit();
+
+    in property <[Tile]> tiles: [
+        { label: "Temperature", value: "72.4", unit: "°C", accent: #f4a261 },
+        { label: "Pressure", value: "1.21", unit: "bar", accent: #2a9d8f },
+        { label: "Flow", value: "38", unit: "l/min", accent: #4c9bd6 },
+        { label: "Speed", value: "1450", unit: "rpm", accent: #e76f51 },
+        { label: "Power", value: "5.6", unit: "kW", accent: #e9c46a },
+        { label: "Runtime", value: "312", unit: "h", accent: #9b8bd6 },
+    ];
+
+    HorizontalLayout {
+        Rectangle {
+            width: 12rem;
+            background: #181b1f;
+
+            VerticalLayout {
+                padding: 1.5rem;
+                spacing: 1rem;
+                alignment: start;
+
+                for entry[index] in ["Overview", "Trends", "Alarms", "Settings"]: Text {
+                    text: entry;
+                    color: index == 0 ? white : #a0a8b0;
+                    font-size: 1.125rem;
+                    font-weight: index == 0 ? 600 : 400;
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding: 1.5rem;
+            spacing: 1rem;
+
+            HorizontalLayout {
+                Text {
+                    text: "Overview";
+                    color: white;
+                    font-size: 1.75rem;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+
+                ExitButton {
+                    clicked => { root.quit(); }
+                }
+            }
+
+            GridLayout {
+                spacing: 1rem;
+                vertical-stretch: 1;
+
+                for tile[index] in root.tiles: TileView {
+                    tile: tile;
+                    row: floor(index / 3);
+                    col: mod(index, 3);
+                }
+            }
+
+            Ruler {
+                vertical-stretch: 0;
+            }
+        }
+    }
+}
