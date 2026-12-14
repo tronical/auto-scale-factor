@@ -1,6 +1,7 @@
 // Loads a .slint file with the Slint interpreter and shows it fullscreen, with a scale factor
 // chosen so that one logical pixel measures TARGET_MM_PER_PX on the screen.
 
+#include "edid.h"
 #include "wayland_output.h"
 
 #include <slint-interpreter.h>
@@ -45,11 +46,22 @@ void apply_scale_factor(std::string_view wanted_output)
     }
 
     const OutputInfo *chosen = nullptr;
-    for (const auto &out : outputs) {
+    for (auto &out : outputs) {
         std::fprintf(stderr, "Output '%s' (%s %s): %dx%d px, %dx%d mm, compositor scale %d\n",
                      out.name.c_str(), out.make.c_str(), out.model.c_str(), out.mode_width_px,
                      out.mode_height_px, out.physical_width_mm, out.physical_height_mm,
                      out.compositor_scale);
+
+        // The compositor only knows the size in whole centimeters, from the EDID's basic display
+        // parameters. Prefer the millimeters of the EDID's detailed timing for the current mode.
+        if (auto edid_size = drm_connector_size_for_mode(out.name, out.mode_width_px,
+                                                         out.mode_height_px)) {
+            std::fprintf(stderr, "  EDID detailed timing for %dx%d: %dx%d mm, using that instead\n",
+                         out.mode_width_px, out.mode_height_px, edid_size->width, edid_size->height);
+            out.physical_width_mm = edid_size->width;
+            out.physical_height_mm = edid_size->height;
+        }
+
         if (chosen)
             continue;
         if (wanted_output.empty() ? out.mm_per_px() > 0 : out.name == wanted_output)

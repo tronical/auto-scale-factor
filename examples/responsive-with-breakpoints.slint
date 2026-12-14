@@ -5,14 +5,45 @@ struct Tile {
     accent: color,
 }
 
+component Reading inherits HorizontalLayout {
+    in property <string> value;
+    in property <string> unit;
+    in property <length> value-font-size: 2rem;
+    in property <length> unit-font-size: 1rem;
+
+    alignment: start;
+    spacing: 0.25rem;
+
+    value-text := Text {
+        text: root.value;
+        color: white;
+        font-size: root.value-font-size;
+        font-weight: 600;
+        vertical-alignment: bottom;
+    }
+
+    VerticalLayout {
+        alignment: end;
+        padding-bottom: max(0px, abs(value-text.font-metrics.descent) - abs(unit-text.font-metrics.descent));
+
+        unit-text := Text {
+            text: root.unit;
+            color: #a0a8b0;
+            font-size: root.unit-font-size;
+        }
+    }
+}
+
 component TileView inherits Rectangle {
     in property <Tile> tile;
+    // A single row instead of a card, for narrow screens.
+    in property <bool> compact;
 
     background: #2b3036;
     border-radius: 8px;
-    min-height: 6rem;
+    min-height: root.compact ? 0 : 6rem;
 
-    VerticalLayout {
+    if !root.compact: VerticalLayout {
         padding: 1rem;
         spacing: 0.25rem;
         alignment: start;
@@ -29,37 +60,51 @@ component TileView inherits Rectangle {
             font-size: 0.875rem;
         }
 
-        HorizontalLayout {
-            alignment: start;
-            spacing: 0.25rem;
-            value-text := Text {
-                text: root.tile.value;
-                color: white;
-                font-size: 2rem;
-                font-weight: 600;
-                vertical-alignment: bottom;
-            }
+        Reading {
+            value: root.tile.value;
+            unit: root.tile.unit;
+        }
+    }
 
-            VerticalLayout {
-                alignment: end;
-                padding-bottom: max(0px, abs(value-text.font-metrics.descent) - abs(unit-text.font-metrics.descent));
+    if root.compact: HorizontalLayout {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+        spacing: 0.75rem;
 
-                unit-text := Text {
-                    text: root.tile.unit;
-                    color: #a0a8b0;
-                    font-size: 1rem;
-                }
-            }
+        Rectangle {
+            width: 4px;
+            border-radius: 2px;
+            background: root.tile.accent;
+        }
+
+        Text {
+            text: root.tile.label;
+            color: #a0a8b0;
+            font-size: 0.875rem;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        Reading {
+            value: root.tile.value;
+            unit: root.tile.unit;
+            value-font-size: 1.25rem;
+            unit-font-size: 0.875rem;
         }
     }
 }
 
 component Ruler inherits VerticalLayout {
+    // Half the length, for narrow screens.
+    in property <bool> short;
+
     spacing: 4px;
     alignment: end;
 
     Text {
-        text: "320 px = 100.16 mm";
+        text: root.short ? "160 px = 50.08 mm" : "320 px = 100.16 mm";
         color: #a0a8b0;
         font-size: 0.75rem;
     }
@@ -67,11 +112,11 @@ component Ruler inherits VerticalLayout {
     HorizontalLayout {
         alignment: start;
         Rectangle {
-            width: 320px;
+            width: root.short ? 160px : 320px;
             height: 12px;
             background: orange;
 
-            for i in 11: Rectangle {
+            for i in root.short ? 6 : 11: Rectangle {
                 x: min(i * 32px, parent.width - self.width);
                 y: 0;
                 width: 1px;
@@ -127,6 +172,7 @@ export component Responsive inherits Window {
     // Breakpoints
     property <bool> wide: root.width >= 900px;
     property <int> columns: root.width >= 1200px ? 3 : root.width >= 600px ? 2 : 1;
+    property <bool> compact: root.columns == 1;
 
     HorizontalLayout {
         // Setting a position takes this layout out of the window's own size calculation (it still
@@ -155,8 +201,8 @@ export component Responsive inherits Window {
         }
 
         VerticalLayout {
-            padding: 1.5rem;
-            spacing: 1rem;
+            padding: root.compact ? 1rem : 1.5rem;
+            spacing: root.compact ? 0.75rem : 1rem;
 
             HorizontalLayout {
                 Text {
@@ -174,16 +220,18 @@ export component Responsive inherits Window {
             }
 
             GridLayout {
-                spacing: 1rem;
+                spacing: root.compact ? 0.5rem : 1rem;
 
                 for tile[index] in root.tiles: TileView {
                     tile: tile;
+                    compact: root.compact;
                     row: floor(index / root.columns);
                     col: mod(index, root.columns);
                 }
             }
 
             Ruler {
+                short: root.compact;
                 vertical-stretch: 1;
             }
         }

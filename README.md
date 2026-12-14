@@ -11,6 +11,10 @@ of the output from `wl_output`, and computes:
     mm_per_px    = average(physical_width_mm / mode_width_px, physical_height_mm / mode_height_px)
     scale_factor = 0.313 / mm_per_px
 
+The compositor's physical size comes from the EDID's basic display parameters, in whole
+centimeters. When the program can read the output's EDID from `/sys/class/drm/card*-<output>/edid`,
+it uses the millimeter size of the detailed timing descriptor for the current mode instead.
+
 It sets the result as `SLINT_SCALE_FACTOR`, which Slint's winit backend and the interpreter read
 once, before the first window is created. If `SLINT_SCALE_FACTOR` is already set, it is left alone.
 

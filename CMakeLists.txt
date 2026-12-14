@@ -21,7 +21,7 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 
-add_executable(auto-scale-factor src/main.cpp src/wayland_output.cpp)
+add_executable(auto-scale-factor src/main.cpp src/wayland_output.cpp src/edid.cpp)
 target_link_libraries(auto-scale-factor PRIVATE Slint::Slint PkgConfig::WAYLAND_CLIENT)
 
 install(TARGETS auto-scale-factor)
